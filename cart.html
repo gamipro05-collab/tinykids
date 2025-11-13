@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cart — Tiny Kids</title>
+<style>
+:root {
+  --primary-color: #ff6f3c;
+  --secondary-color: #fff;
+  --bg-color: #fef7f2;
+  --text-color: #333;
+  --card-shadow: rgba(0,0,0,0.1);
+}
+
+* { box-sizing: border-box; margin:0; padding:0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+body { background-color: var(--bg-color); color: var(--text-color); line-height: 1.6; }
+
+header { background-color: var(--secondary-color); padding:12px 20px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 8px var(--card-shadow);}
+header h1 { color: var(--primary-color); font-size:22px; font-weight:bold; }
+nav a img { width:40px; transition:0.3s; }
+nav a img:hover { transform:scale(1.1); }
+
+.wrap { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+
+.cart-item { display:flex; gap:20px; align-items:center; background-color: var(--secondary-color); border-radius: 15px; padding:15px; margin-bottom:20px; box-shadow:0 3px 10px rgba(0,0,0,0.1); }
+.cart-item img { width:120px; border-radius:10px; }
+.cart-meta h2 { margin-bottom:5px; }
+.cart-meta .muted { font-size:14px; color:#555; margin-bottom:5px; }
+.cart-meta .total { font-weight:bold; color:var(--primary-color); }
+.cart-meta button { margin-top:10px; padding:8px 12px; background-color:#e05c2b; color:#fff; border:none; border-radius:8px; cursor:pointer; transition:0.3s; }
+.cart-meta button:hover { background-color:#ff6f3c; }
+
+.total-summary { text-align:right; font-size:20px; font-weight:bold; margin-top:20px; color: var(--primary-color); }
+
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TINY KIDS</h1>
+  <nav>
+    <a href="index.html"><img src="home.png" alt="الرئيسية"></a>
+    <a href="cart.html"><img src="pngegg.png" alt="السلة"></a>
+  </nav>
+</header>
+
+<div class="wrap" id="cartContainer">
+  <!-- هنا ستعرض كل المنتجات -->
+</div>
+
+<div class="wrap total-summary" id="totalSummary">
+  الإجمالي الكلي: 0 DA
+</div>
+
+<script>
+const cartContainer = document.getElementById('cartContainer');
+const totalSummary = document.getElementById('totalSummary');
+
+// جلب المنتجات من localStorage
+let cartItems = JSON.parse(localStorage.getItem('cartItems') || '[]');
+
+function renderCart() {
+  cartContainer.innerHTML = '';
+  if(cartItems.length === 0){
+    cartContainer.innerHTML = '<p>سلة التسوق فارغة.</p>';
+    totalSummary.innerText = `الإجمالي الكلي: 0 DA`;
+    return;
+  }
+
+  let grandTotal = 0;
+  cartItems.forEach((item, index) => {
+    const itemTotal = (item.product_price_unit * item.quantity) + (item.deliveryPrice || 0);
+    grandTotal += itemTotal;
+
+    const div = document.createElement('div');
+    div.className = 'cart-item';
+    div.innerHTML = `
+      <img src="${item.product_img}" alt="${item.product_name}">
+      <div class="cart-meta">
+        <h2>${item.product_name}</h2>
+        <div class="muted">المقاس: ${item.product_size}</div>
+        <div class="muted">الكمية: ${item.quantity}</div>
+        <div class="muted">طريقة التوصيل: ${item.delivery} (${item.state})</div>
+        <div class="muted total">السعر الإجمالي: ${itemTotal} DA</div>
+        <button class="removeBtn" data-index="${index}">إزالة</button>
+      </div>
+    `;
+    cartContainer.appendChild(div);
+  });
+
+  totalSummary.innerText = `الإجمالي الكلي: ${grandTotal} DA`;
+
+  // إضافة وظيفة زر الإزالة
+  document.querySelectorAll('.removeBtn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const idx = e.target.getAttribute('data-index');
+      cartItems.splice(idx, 1);
+      localStorage.setItem('cartItems', JSON.stringify(cartItems));
+      renderCart();
+    });
+  });
+}
+
+renderCart();
+</script>
+
+</body>
+</html>

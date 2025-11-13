@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — Tiny Kids</title>
+<style>
+:root {
+  --primary-color: #ff6f3c;
+  --secondary-color: #fff;
+  --bg-color: #fef7f2;
+  --text-color: #333;
+  --card-shadow: rgba(0,0,0,0.1);
+}
+
+* { box-sizing: border-box; margin:0; padding:0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+body { background-color: var(--bg-color); color: var(--text-color); line-height: 1.6; }
+
+header { background-color: var(--secondary-color); padding:12px 20px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 8px var(--card-shadow);}
+header h1 { color: var(--primary-color); font-size:22px; font-weight:bold; }
+nav a img { width:40px; transition:0.3s; }
+nav a img:hover { transform:scale(1.1); }
+
+.wrap { max-width: 1000px; margin: 30px auto; padding: 0 20px; display:flex; flex-wrap:wrap; gap:30px; }
+
+.card { display:flex; flex-wrap:wrap; background-color: var(--secondary-color); border-radius: 20px; box-shadow:0 4px 15px var(--card-shadow); padding:30px; gap:30px; width:100%; }
+
+.left, .right { flex:1 1 400px; }
+
+.left h1, .right h1 { margin-bottom:20px; color: var(--primary-color); }
+
+.product-box { display:flex; gap:20px; align-items:center; margin-bottom:20px; }
+.product-box img { width:150px; border-radius:15px; }
+.product-meta h2 { margin-bottom:5px; }
+.product-meta .muted { font-size:14px; color:#555; margin-bottom:5px; }
+
+.total { font-size:20px; font-weight:bold; margin-top:10px; color: var(--primary-color); }
+
+label { display:block; margin-top:10px; margin-bottom:5px; font-weight:bold; }
+input, select { width:100%; padding:10px; margin-bottom:15px; border-radius:10px; border:1px solid #ccc; font-size:16px; }
+
+button { width:100%; padding:15px; background-color: var(--primary-color); color: var(--secondary-color); border:none; border-radius:12px; font-size:18px; font-weight:bold; cursor:pointer; transition:0.3s; }
+button:hover { background-color:#e05c2b; }
+
+#msg { text-align:center; font-weight:bold; margin-bottom:15px; }
+#msg.success { color:green; }
+#msg.error { color:red; }
+
+@media(max-width:900px){ .card { flex-direction:column; } }
+
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TINY KIDS</h1>
+  <nav>
+    <a href="index.html"><img src="home.png" alt="الرئيسية"></a>
+    <a href="cart.html"><img src="pngegg.png" alt="السلة"></a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <form id="checkoutForm" class="card">
+    <div class="left">
+      <h1>تفاصيل المنتج</h1>
+      <div class="product-box">
+        <img id="productImage" src="" alt="">
+        <div class="product-meta">
+          <h2 id="productName"></h2>
+          <div class="muted">السعر: <span id="productPrice"></span> DA</div>
+          <div class="muted">المقاس: <span id="productSize"></span></div>
+          <div class="muted">الكمية: <span id="productQuantity"></span></div>
+          <div class="muted total">الإجمالي: <span id="totalPrice"></span> DA</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <h1>معلومات المشتري</h1>
+      <label for="name">الاسم</label>
+      <input type="text" id="name" placeholder="الاسم" required>
+
+      <label for="lastname">اللقب</label>
+      <input type="text" id="lastname" placeholder="اللقب" required>
+
+      <label for="phone">رقم الهاتف</label>
+      <input type="tel" id="phone" placeholder="مثال: 0550xxxxxx" required>
+
+      <label for="delivery">طريقة التوصيل</label>
+      <select id="delivery">
+        <option value="home">إلى المنزل</option>
+        <option value="office">استلام من المكتب</option>
+      </select>
+
+      <label for="state">الولاية</label>
+      <select id="state"></select>
+
+      <label for="city">البلدية</label>
+      <input type="text" id="city" placeholder="اكتب اسم البلدية" required>
+
+      <label for="address">العنوان</label>
+      <input type="text" id="address" placeholder="شارع، رقم..." required>
+
+      <div id="msg"></div>
+      <button type="button" id="submitOrder">إرسال الطلب</button>
+    </div>
+  </form>
+</div>
+
+<script>
+// بيانات الولايات مع ثمن التوصيل
+const DELIVERY_PRICES = {
+  "أدرار":500,"الشلف":400,"الأغواط":450,"أم البواقي":500,"باتنة":450,"بجاية":400,"بسكرة":450,"بشار":600,
+  "البليدة":400,"البويرة":400,"تمنراست":800,"تبسة":450,"تلمسان":400,"تيارت":400,"تيزي وزو":450,"الجزائر":400,
+  "الجلفة":450,"جيجل":450,"سطيف":400,"سعيدة":420,"سكيكدة":450,"سيدي بلعباس":400,"عنابة":450,"قالمة":450,
+  "قسنطينة":450,"المدية":400,"مستغانم":400,"المسيلة":420,"معسكر":400,"وهران":400,"البيض":500,"إليزي":700,
+  "برج بوعريريج":450,"بومرداس":400,"الطارف":480,"تيسمسيلت":400,"تيبازة":400,"تندوف":900,"خنشلة":450,"سوق أهراس":500,
+  "غليزان":400,"غرداية":600,"النعامة":550,"عين الدفلى":420,"عين تموشنت":420,"تيميمون":850,"برج باجي مختار":950,
+  "أولاد جلال":800,"بني عباس":800,"عين صالح":900,"عين قزام":900,"تقرت":800,"جانت":900,"المغير":800,"المنيعة":800
+};
+
+const stateSelect = document.getElementById('state');
+const deliverySelect = document.getElementById('delivery');
+const msgDiv = document.getElementById('msg');
+
+// تعبئة الولايات
+function fillStates(){
+  stateSelect.innerHTML = '';
+  if(deliverySelect.value==='office'){
+    stateSelect.innerHTML = `<option value="الجزائر">الجزائر — 400 دج</option>`;
+  } else {
+    for(const wilaya in DELIVERY_PRICES){
+      stateSelect.innerHTML += `<option value="${wilaya}">${wilaya} — ${DELIVERY_PRICES[wilaya]} دج</option>`;
+    }
+  }
+}
+deliverySelect.addEventListener('change', fillStates);
+fillStates();
+
+// جلب بيانات المنتج من sessionStorage
+const order = JSON.parse(sessionStorage.getItem('currentOrder') || '{}');
+
+document.getElementById('productImage').src = order.product_img || '';
+document.getElementById('productName').innerText = order.product_name || '';
+document.getElementById('productPrice').innerText = order.product_price_unit || '';
+document.getElementById('productSize').innerText = order.product_size || '';
+document.getElementById('productQuantity').innerText = order.quantity || '';
+document.getElementById('totalPrice').innerText = (order.product_price_unit*order.quantity) || '';
+
+// إرسال الطلب إلى Static Forms + حفظ تفاصيل المنتج في cart
+document.getElementById('submitOrder').addEventListener('click', async ()=>{
+  const selectedState = stateSelect.value.split(' — ')[0]; // إزالة السعر من النص
+  const deliveryPrice = DELIVERY_PRICES[selectedState] || 0;
+
+  const data = {
+    accessKey: 'sf_7640j964m7d6b69lhjdhkghk',
+    product_name: order.product_name || '',
+    product_img: order.product_img || '',
+    product_price_unit: order.product_price_unit || 0,
+    quantity: order.quantity || 0,
+    total_price: order.product_price_unit*order.quantity + deliveryPrice,
+    product_size: order.product_size || '',
+    name: document.getElementById('name').value,
+    lastname: document.getElementById('lastname').value,
+    phone: document.getElementById('phone').value,
+    delivery: deliverySelect.value,
+    state: selectedState,
+    city: document.getElementById('city').value,
+    address: document.getElementById('address').value,
+    deliveryPrice: deliveryPrice
+  };
+
+  // حفظ المنتج في cartItems
+  let cart = JSON.parse(localStorage.getItem('cartItems') || '[]');
+  cart.push(data);
+  localStorage.setItem('cartItems', JSON.stringify(cart));
+
+  try{
+    const res = await fetch('https://api.staticforms.xyz/submit', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+
+    if(res.ok){
+      msgDiv.textContent = 'تم استلام طلبك بنجاح';
+      msgDiv.className='success';
+      setTimeout(()=>{ window.location.href='cart.html'; },1500);
+    } else {
+      msgDiv.textContent = 'فشل في إرسال الطلب';
+      msgDiv.className='error';
+    }
+  } catch(err){
+    msgDiv.textContent = 'حدث خطأ أثناء الإرسال';
+    msgDiv.className='error';
+    console.error(err);
+  }
+});
+</script>
+</body>
+</html>
